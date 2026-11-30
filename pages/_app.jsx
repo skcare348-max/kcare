@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { AppStateProvider } from "../lib/state";
 import { AuthProvider, useAuth } from "../lib/auth";
 import Boundary from "../components/Boundary";
+import { APP_PARAM, rememberAppMode } from "../lib/app-mode";
 
 // 검색에 여는 화면 — 서비스 소개와 상담 신청 둘뿐이다 (2026-11-06 랜딩 요청 1장). 나머지는 전부 noindex.
 // 같은 목록이 세 군데 더 있다: public/robots.txt · public/sitemap.xml · next.config.js 의 X-Robots-Tag.
@@ -12,7 +13,7 @@ const INDEXABLE = new Set(["/", "/consult"]);
 
 // 임시 비밀번호(관제 발급)로 로그인한 사람 — 새 비밀번호를 정할 때까지 내 정보 관리로 보낸다 (2026-11-18).
 // 서버도 그때까지 기록을 주지 않는다 (lib/members.js memberStillValid). 로그인 · 가입 · 공개 문서 화면은 그대로 둔다
-const FREE = /^\/(account|login(\/.*)?|join|partner\/(login|join)|ops\/(login|join)|terms|refund|privacy|location|consult)?$/;
+const FREE = /^\/(account|login(\/.*)?|join|partner\/(login|join)|ops\/(login|join)|terms|refund|privacy|location|delete-account|consult)?$/;
 function MustChangeGate({ router }) {
   const { user } = useAuth();
   const must = !!user?.mustChange;
@@ -24,6 +25,20 @@ function MustChangeGate({ router }) {
 }
 
 export default function App({ Component, pageProps, router }) {
+  // 서비스 워커 — 인터넷이 끊겼을 때 '연결 안내'를 보여 주는 일만 한다 (public/sw.js · 2026-11-26 구글 플레이 준비).
+  // 개발 서버에서는 켜지 않는다 (화면을 고칠 때 헷갈리지 않게). 등록에 실패해도 앱은 평소대로 돈다.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "production" || typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  }, []);
+  // 구글 플레이 앱으로 열렸다는 표시(?app=android)를 적어 두고 주소에서 지운다 (lib/app-mode.js — 지금은 표시만)
+  const appFlag = router.isReady ? router.query[APP_PARAM] : undefined;
+  useEffect(() => {
+    if (appFlag === undefined) return;
+    rememberAppMode(appFlag);
+    const { [APP_PARAM]: _drop, ...rest } = router.query;
+    router.replace({ pathname: router.pathname, query: rest }, undefined, { shallow: true, scroll: false });
+  }, [appFlag, router]);
   const page = <Component {...pageProps} />;
   return (
     <>
