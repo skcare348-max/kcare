@@ -37,7 +37,7 @@ K-CARE는 웹앱이다. 플레이에는 **웹을 그대로 여는 안드로이�
 | 3 | **패키지 이름 정하기** | 예: `com.kcarelife.app`. **한 번 올리면 바꿀 수 없다.** 계정을 만든 뒤 Play Console 에 패키지 이름을 등록한다 (안드로이드 개발자 인증) |
 | 4 | **판매자(trader) 여부 신고** | 새 계정은 만들 때 바로 신고한다. 법인이 유료 서비스를 팔면 판매자다. 판매자로 신고한 정보(연락처 등)는 스토어에 보일 수 있다 |
 | 5 | **심사용 계정 준비** | 가입에 센터 승인이 필요해 심사자가 스스로 가입할 수 없다 → **미리 승인해 둔 계정**을 준다 (5-1) |
-| 6 | **개인정보 처리방침 확정** | 지금 화면에 '안내본' 표시가 있고, 결제 대행사 · 서버 운영사가 실제(토스페이먼츠 · Vercel · Supabase)와 다르게 적혀 있다. 데이터 보안 양식은 처리방침과 맞아야 한다 → **제출 전에 확정본으로** |
+| 6 | **개인정보 처리방침 확정** | 위탁 업체는 2026-12-01 실제 업체(나이스페이먼츠 · Vercel · Supabase · Anthropic)로 맞췄다. 남은 것: 화면의 '안내본' 표시(법률 검토 뒤 `lib/company.js` `LEGAL.reviewed`), 세 외국 업체의 **국외 이전 항목**을 적을지 · Supabase 리전 확인 |
 
 개인 계정으로 만들면 안 되는 이유가 하나 더 있다 — 2023-11-13 뒤에 만든 개인 계정은 테스터 12명이 14일 동안 비공개 테스트를 한 뒤에야 정식 출시를 신청할 수 있다.
 
@@ -53,16 +53,14 @@ K-CARE는 웹앱이다. 플레이에는 **웹을 그대로 여는 안드로이�
 
 서비스 워커는 **오프라인 안내만** 한다 — 화면 · 기록을 저장해 두지 않는다 (옛 화면이 남는 일이 없다).
 
-## 3. 앱 꾸러미(.aab) 만들기 — 패키지 이름을 정한 뒤
+## 3. 앱 꾸러미(.aab) 만들기 · 올리기
 
-회사 PC 에서 한다. **서명 키는 회사가 보관한다** (잃어버리면 업로드 키 재설정을 구글에 신청해야 한다).
+**1.0.0 꾸러미는 만들어져 있다 (2026-11-30).** 저장소의 `android/` 프로젝트(패키지 `com.kcarelife.app`)로 빌드하고 업로드 키로 서명했다 — PWABuilder 를 쓰지 않았다.
+회사에 보낸 것: `kcare-android-1.0.0-upload.zip`(올릴 `.aab` · 시험용 `.apk`) · `kcare-android-signing-key-KEEP-SECRET.zip`(업로드 키 · 비밀번호 — **회사가 보관**, 저장소에는 없다).
+다음 버전을 만드는 법: `android/README.md`.
 
-1. **이 배포를 먼저 올린다** (kcarelife.com 에 `/manifest.webmanifest` · `/sw.js` · `/start` 가 살아 있어야 한다).
-2. https://www.pwabuilder.com 에 `https://kcarelife.com` 을 넣고 → **Package for stores → Android**.
-   - Package ID: 정한 패키지 이름 (예: `com.kcarelife.app`)
-   - App name `K-CARE` · Launcher name `K-CARE` · Start URL **`/start?app=android`** — 뒤의 `?app=android` 는 '앱으로 열었다'는 표시다. 웹은 이 표시를 앱 화면에만 적어 두고(`lib/app-mode.js`), 나중에 웹에 결제를 붙일 때 앱에서는 숨길 수 있게 한다 ('결제와 앱' 장). 꾸러미에 박히는 값이라 처음부터 넣는다
-   - Signing key: **New** (새로 만들기) — 내려받은 zip 안의 `signing.keystore` · `signing-key-info.txt` 를 안전한 곳에 둔다
-   - (명령줄을 쓰는 사람은 Bubblewrap 으로 같은 것을 만들 수 있다: `npx @bubblewrap/cli init --manifest https://kcarelife.com/manifest.webmanifest`)
+1. **웹 배포가 먼저다** (kcarelife.com 에 `/manifest.webmanifest` · `/sw.js` · `/start` 가 살아 있어야 한다 — 2026-11-30 배포 확인).
+2. (다른 방법) 회사 PC 에서 https://www.pwabuilder.com 으로도 만들 수 있다 — 그때는 Package ID `com.kcarelife.app` · Start URL `/start?app=android` · 알림/위치/결제 끔. 이미 만든 키와 다른 키가 생기므로 **둘 중 하나만** 쓴다.
 3. Play Console → 앱 만들기 → **내부 테스트** 트랙에 `.aab` 를 올린다.
 4. Play Console 의 **앱 서명** 화면(앱 무결성 메뉴 안)에서 **SHA-256 인증서 지문**을 복사한다 — '앱 서명 키 인증서'의 것은 꼭, 업로드 키의 것도 같이.
 5. **Vercel 환경변수 두 개**를 넣고 다시 배포한다.
@@ -71,6 +69,12 @@ K-CARE는 웹앱이다. 플레이에는 **웹을 그대로 여는 안드로이�
    |---|---|
    | `ANDROID_PACKAGE_NAME` | 패키지 이름 (예: `com.kcarelife.app`) |
    | `ANDROID_SHA256_FINGERPRINTS` | 4에서 복사한 지문. 여러 개면 쉼표로 잇는다 (`AA:BB:…:FF,11:22:…:99`) |
+
+   K-CARE 값 (2026-12-01 — 앱 서명 키 + 업로드 키, 둘 다 공개돼도 되는 값):
+
+   ```
+   41:DA:F4:08:45:96:45:F9:DA:17:60:8E:5E:77:98:4F:EB:2D:AC:55:9F:01:AB:E0:F5:C2:0F:BA:61:93:25:DB,DB:E5:AD:43:11:55:EA:A7:BE:27:EC:14:60:4C:B6:FF:1C:DA:FB:06:1B:CA:47:CE:5E:E9:7F:59:18:F1:9B:E5
+   ```
 
 6. 확인: 브라우저에서 `https://kcarelife.com/.well-known/assetlinks.json` 을 연다 → 패키지 이름과 지문이 보이면 된다 (값이 없으면 `not-configured` 404).
 7. 내부 테스트 링크로 휴대전화에 설치해 본다 → **주소창 없이** 로그인 화면이 뜨면 연결된 것이다. 주소창이 보이면 지문이 틀린 것이다.
@@ -151,21 +155,19 @@ K-CARE is not a medical device and does not diagnose, treat, cure, or prevent an
 
 '앱 콘텐츠' 메뉴의 항목들이다. **앱이 지금 실제로 하는 것**을 기준으로 적었다 — 기능이 바뀌면 답도 바꿔야 한다.
 
-### 5-1. 앱 액세스 권한 — "일부 기능이 제한됨" → 심사용 계정 안내
+### 5-1. 로그인 세부정보 (예전 이름 '앱 액세스 권한') — "앱에 제한된 부분이 있나요?" → **예** → 심사용 계정 안내
 
 관제에서 **심사 전용 가족**을 하나 만들어 예시 기록을 넣고, 보호자 · 어르신 계정을 승인해 둔다 (실제 고객 가족을 쓰지 않는다).
 아이디 · 비밀번호는 **Play Console 에만** 적는다 (메신저 · 전자우편으로 돌리지 않는다). 심사가 끝난 뒤에도 업데이트 심사 때 쓰이니 지우지 않는다.
 
 ```
-Sign-up requires approval by our care-center staff, so please use these pre-approved review accounts (sample data only).
-The app opens on the sign-in screen ("K-CARE 로그인"). Enter the ID and password and tap "로그인".
-
-Guardian (family) account  — ID: <아이디>  Password: <비밀번호>
-Senior account             — ID: <아이디>  Password: <비밀번호>
-
-No 2-step verification or one-time codes. Payments shown in the app are for real-world care visits and physical goods.
-Account deletion: in the app under 마이 > 내 정보 관리 > 회원 탈퇴, or on the web at https://kcarelife.com/delete-account
+Sign-up needs staff approval, so please use this pre-approved account (sample data only).
+The app opens on the sign-in screen. Enter the ID and password and tap "로그인". No 2-step verification.
+No digital goods are sold. Items shown (in-person care visits, safety products) are real-world services and goods; card payment is off in this version.
+Delete account: 마이 > 내 정보 관리 > 회원 탈퇴, or https://kcarelife.com/delete-account
 ```
+
+'기타 정보' 칸은 500자까지다 — 위 글은 421자. 아이디 · 비밀번호는 같은 화면의 사용자 이름 · 비밀번호 칸에 따로 넣는다 (보호자 · 어르신 계정마다 [안내 추가]).
 
 ### 5-2. 광고 · 5-3. 콘텐츠 등급 · 5-4. 타겟층
 
@@ -206,7 +208,7 @@ Account deletion: in the app under 마이 > 내 정보 관리 > 회원 탈퇴, o
 | 사진 및 동영상 · 파일 및 문서 | | 아니요 | — | — | — | 이용자 화면에 올리는 칸이 없다 |
 | 연락처 · 캘린더(기기) · 웹 기록 · 기기 ID · 비정상 종료 로그/진단 | | 아니요 | — | — | — | |
 
-- **'공유'가 모두 아니요인 이유** — Vercel(서버) · Supabase(저장) · 토스페이먼츠(결제) · AI 답변 처리 업체는 우리를 대신해 처리하는 **수탁자(서비스 제공업체)** 다. 구글 양식에서 수탁자에게 넘기는 것은 '공유'가 아니다. 다만 **처리방침의 위탁 목록에는 모두 적혀 있어야 한다.**
+- **'공유'가 모두 아니요인 이유** — Vercel(서버) · Supabase(저장) · 결제 대행사 · Anthropic(AI 답변)은 우리를 대신해 처리하는 **수탁자(서비스 제공업체)** 다. 구글 양식에서 수탁자에게 넘기는 것은 '공유'가 아니다. 다만 **처리방침의 위탁 목록에는 모두 적혀 있어야 한다.**
 - **달라지면 고칠 곳** — 위치(랜딩의 '동행 중 위치 공유' · 위치정보이용약관)를 앱이 받기 시작하면 '위치'를, 워치 연동이 들어오면 '피트니스 정보'를, 사진 올리기가 생기면 '사진'을 '예'로 바꾼다.
 
 ### 5-6. 건강 앱 선언
@@ -240,13 +242,33 @@ Account deletion: in the app under 마이 > 내 정보 관리 > 회원 탈퇴, o
 
 | 무엇 | 지금 | 권하는 것 |
 |---|---|---|
-| 처리방침과 양식이 어긋남 | 처리방침이 '안내본'이고 수탁자 이름이 실제와 다르다 | 제출 전에 확정본으로 바꾼다 (1장 6번) |
+| 처리방침과 양식이 어긋남 | 수탁자 이름은 맞췄다 (2026-12-01). '안내본' 표시가 남아 있다 | 법률 검토 뒤 표시를 끈다 (1장 6번) |
 | 계정을 지워도 가족 기록이 남음 | 남는 것 · 이유 · 삭제 요청 방법을 `/delete-account` 에 적었다 | 구글은 법적 사유 등으로 남기는 것을 **밝히면** 허용한다. '남은 가족의 서비스 제공'을 사유로 둘지 회사가 확정한다 |
 | 음성 메시지 30일 삭제 | 30일이 지난 것은 그 가족이 **다음 녹음을 할 때** 지워진다 (정해진 시각에 도는 삭제가 아니다) | 양식 · 처리방침에 '30일 뒤 자동 삭제'라고 적으려면 날마다 도는 삭제를 붙인다 |
-| AI 답변 | 보호자 홈에 AI 어시스턴트가 있고, 답변을 신고하는 단추는 없다 | 구글의 AI 생성 콘텐츠 정책은 AI 대화가 중심인 앱에 '앱 안 신고 수단'을 요구하는 것으로 안다 (원문은 이번에 확인하지 않았다 — 제출 전에 확인). 우리는 중심 기능이 아니지만, 지적받으면 신고 단추를 붙인다 |
+| AI 답변 | **답변 신고 단추를 붙였다 (2026-12-01).** 보호자 홈 AI 어시스턴트 · 관제 AI 는 관제 연락으로, 로그인 전 서비스 소개 상담창은 회사 전자우편으로 간다. 운영(로그인 잠금)에서 보호자 홈 AI 는 테스트 가구에 보이지 않는다 | — |
+| 신고 · 차단 (사용자 생성 콘텐츠 정책) | **붙였다 (2026-12-01 · `lib/report.js` · `components/ReportButton.jsx`).** 받은 음성(보호자 홈 '어르신이 보낸 음성' · 어르신 가족 탭)에 '신고' — 사유 선택 + '이 사람의 음성 그만 받기(차단 요청)'. 관제 '지금 처리할 일'에 '신고 — 누구'로 올라오고, 차단은 관제가 계정 · 권한에서 사용 정지한다. 약관에 금지 내용 조항(제6조의2)을 넣었다 — 회사가 문장 확정 | **배포한 뒤 Play Console 콘텐츠 등급 설문의 신고 · 차단 답을 '예'로 고친다.** 담당 직원(컨시어지) 음성은 마음사서함의 '관제로 넘기기'가 같은 역할을 한다 |
+| 결제 단추 (작동하지 않는 기능) | **고쳤다 (2026-12-09).** 운영에 결제 키가 없으면 결제 화면이 빈 결제칸 · 눌리지 않는 '결제하기' 대신 **'카드 결제는 지금 준비 중입니다' + [결제 안내 요청]**(관제 '지금 처리할 일'에 '결제 안내 요청 — 누구')을 보인다. 심사 메모의 "card payment is off in this version" 과 맞는다 | 나이스페이 키를 넣으면 웹은 카드 결제로 돌아간다 — 그때 앱(`?app=android`)에서 결제를 숨길지 정한다 |
 | 건강 표현 | 화면에 '낙상 의심' · 심박이 나온다 | 등록 문구 · 스크린샷에서 진단처럼 읽히는 표현을 피한다 (4장) |
 | 심사자가 로그인하지 못함 | 가입에 승인이 필요하다 | 심사용 계정 (5-1) — 가장 흔한 반려 사유다 |
 | 웹 껍데기 앱 | 화면이 웹과 같다 | 주소창 없이 열리고(앱-도메인 연결), 끊겼을 때 안내가 뜨고, 스크린샷이 실제 화면이면 된다 |
+
+## 6-1. 내부 테스트 → 정식 출시 순서 (2026-12-01)
+
+지금: 내부 테스트 1.0.0(버전 코드 1)이 '내부 테스터에게 제공됨'. 앱-도메인 연결은 구글 확인 서비스에서 두 지문 모두 연결됨(linked: true).
+
+1. **내부 테스트로 2~3명이 Play 스토어에서 받기** — 테스터 탭에 Gmail 등록 → 참여 링크 → 설치. 시험용 apk 를 깐 폰은 먼저 지운다(서명이 달라 스토어 설치가 실패한다).
+   기본 브라우저가 크롬이 아닌 폰(예: Brave)은 주소창이 보일 수 있다 — 크롬으로 확인한다. 확인할 것: TEST-SCENARIOS 2-플레이 P-11 · P-13 · P-14.
+2. **스토어 등록정보** — 성장 › 스토어 등록정보 › 기본 스토어 등록정보: 4장 문구 · `google-play/` 이미지. 스토어 설정: 카테고리 · 연락처.
+3. **앱 콘텐츠 다시 보기** — 신고 · 차단을 붙였으니 콘텐츠 등급 설문의 해당 답을 '예'로. 로그인 세부정보(심사용 계정)가 들어 있는지.
+   2026-12-09 확인: 보호자 `playreview01` 로그인 통과(새 비밀번호 화면 없음). 어르신 계정은 아직 없다 → 만들어 [안내 추가]로 넣는다.
+3-1. **심사용 가족에 예시 기록 넣기** — 비어 있으면 심사자가 기능을 확인하지 못한다 (운영 데이터라 화면에서 직접 넣는다):
+   - 관제(`/ops/login`, 1센터 관리자) › 가족 관리 › 심사용 가족 열기 › **어르신 관리**: 담당 컨시어지 지정 · 요금제 지정 · **복용약 · 질환 · 건강식품 수정**(예시 약 1~2개, 사유 '심사용 예시')
+   - 보호자(`playreview01`): **예약 › 일정 등록하기**(가족 일정 1개) · **해주세요**에서 요청 1개(결제 단계가 오면 '카드 결제 준비 중' 화면이 맞게 뜨는지도 본다)
+   - 어르신 계정: **가족 › 보호자에게 목소리 남기기** 1개(→ 보호자 홈 '어르신이 보낸 음성'에 **신고** 단추가 보인다) · 홈에서 약 '다 먹었어요' 한 번
+4. **게시 개요 › 관리형 게시 켜기**(권함) — 승인돼도 '게시'를 눌러야 공개된다.
+5. **프로덕션 › 국가/지역** 에 대한민국 → **내부 테스트 › 1.0.0 › 버전 승급 › 프로덕션** (같은 꾸러미를 그대로 쓴다) → 출시 노트 → 프로덕션으로 출시 시작.
+   개인 계정이면 이 단추 대신 '비공개 테스트 12명 × 14일' 할 일이 보인다 — 조직 계정이면 바로 된다.
+6. **검토** — 보통 며칠, 처음 내는 건강 분야 앱은 더 걸릴 수 있다. 승인되면 '게시'.
 
 ## 7. 올린 뒤에 챙길 날짜
 
@@ -284,5 +306,6 @@ Account deletion: in the app under 마이 > 내 정보 관리 > 회원 탈퇴, o
 - 기술 품질 기준(2027): https://support.google.com/googleplay/android-developer/answer/17492799
 - 등록 자료 규격: https://support.google.com/googleplay/android-developer/answer/9866151 · https://developer.android.com/google-play/resources/icon-design-specifications
 - TWA: https://developer.android.com/develop/ui/views/layout/webapps/trusted-web-activities · 품질 기준 https://goo.gle/twa-quality-criteria-update
+- 사용자 생성 콘텐츠(신고 · 차단): https://support.google.com/googleplay/android-developer/answer/9876937
 - 결제 정책(실물 상품 · 현장 서비스는 구글 결제 대상 아님): https://support.google.com/googleplay/android-developer/answer/9858738
 - 점검 항목을 뽑을 때 참고한 저장소: https://github.com/mjmirza/app-store-compliance (글은 옮기지 않았다)
