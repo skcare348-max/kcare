@@ -22,6 +22,9 @@ import { fmtWon } from "../../lib/config";
 import { HelpCallCard } from "../../components/HelpCall";
 import { avatarText, meAs } from "../../lib/people";
 import { USUAL_SLEEP, fitMonth, medMonth, medTally, pastWeek, weekBefore } from "../../lib/demo-health";
+import { useHealth } from "../../lib/health-client";
+import { BandSource } from "../../components/BandHealth";
+import { daySeries } from "../../lib/health";
 import { Clay, Line } from "../../components/clay";
 import { Btn, Card, EvenGrid, Face, Pill, R, TONE, WhiteBtn, eventTone } from "../../components/ds";
 import { ExtraChargeCard, ExtraChargeSheet, myExtraCharges } from "../../components/ExtraCharge";
@@ -50,6 +53,7 @@ export default function FamilyHome() {
   const { state, dispatch } = useAppState();
   const [demoOpen, setDemoOpen] = useState(false);
   const authUser = useAuth().user;
+  const band = useHealth(); // 밴드 기록 — 수면 · 활동 칸 (2026-12-22)
   const live = !!authUser?.household; // 테스트 계정 — 시연 컨트롤(SOS 켜기 · 이상 징후 재현)을 숨긴다
   const router = useRouter();
   // 추가 이용 금액 결제 요청 (2026-10-22) — 컨시어지가 이 보호자에게 보낸 것만 (받는 분에게만 보인다 · lib/booking.js extraIsFor)
@@ -191,14 +195,19 @@ export default function FamilyHome() {
   const medPrev7 = medTally(weekBefore(meds30));
   const medDiff = med7.taken - medPrev7.taken;
   const sleepDiff = Math.round((today.sleep - USUAL_SLEEP) * 10) / 10;
+  // 밴드를 연결한 가구 — 오늘 값 (어르신이 두 분이면 먼저 연결한 분, 자세한 것은 세부 화면에서 고른다)
+  const bandDay = band.elders.length ? daySeries(band.elders[0].days, 1)[0] : null;
+  // 읽는 중 · 못 읽은 것을 '연결 안 함'으로 보이지 않는다 (2026-12-29)
+  const noBand = band.loading ? "확인 중" : band.failed ? "확인 못 함" : band.ready ? "밴드 연결 전" : "워치 없음";
+  const noBandNote = band.loading ? "밴드 기록을 읽고 있어요" : band.failed ? "잠시 뒤 다시 열어 주세요" : band.ready ? "밴드를 연결하면 보여요" : "워치를 연결하면 보여요";
   const tiles = [
     {
       href: "/family/sleep",
       label: "수면",
       clay: "moon",
       tone: "blue",
-      value: live ? "워치 없음" : `${today.sleep}시간`,
-      note: live ? "워치를 연결하면 보여요" : `${sleepDiff < 0 ? "▼" : "▲"} ${Math.abs(sleepDiff)} 평소보다`,
+      value: live ? (bandDay ? (bandDay.sleep === null ? "기록 전" : `${bandDay.sleep}시간`) : noBand) : `${today.sleep}시간`,
+      note: live ? (bandDay ? "어젯밤 · 밴드 기록" : noBandNote) : `${sleepDiff < 0 ? "▼" : "▲"} ${Math.abs(sleepDiff)} 평소보다`,
       warn: !live && sleepDiff < 0,
     },
     {
@@ -206,8 +215,8 @@ export default function FamilyHome() {
       label: "활동",
       clay: "steps",
       tone: "green",
-      value: live ? "워치 없음" : `${today.steps.toLocaleString("ko-KR")}걸음`,
-      note: live ? "워치를 연결하면 보여요" : `${lastWeekSteps?.delta?.startsWith("-") ? "▼" : "▲"} ${String(lastWeekSteps?.delta || "").replace(/^[-+]/, "")} 지난주보다`,
+      value: live ? (bandDay ? (bandDay.steps === null ? "기록 전" : `${bandDay.steps.toLocaleString("ko-KR")}걸음`) : noBand) : `${today.steps.toLocaleString("ko-KR")}걸음`,
+      note: live ? (bandDay ? "오늘 지금까지 · 밴드 기록" : noBandNote) : `${lastWeekSteps?.delta?.startsWith("-") ? "▼" : "▲"} ${String(lastWeekSteps?.delta || "").replace(/^[-+]/, "")} 지난주보다`,
       warn: !live && lastWeekSteps?.delta?.startsWith("-"),
     },
     {
@@ -561,9 +570,20 @@ export default function FamilyHome() {
                 ))}
               </div>
             )}
-            <p className="text-[13px] leading-[1.6]" style={{ color: "#5E6270" }}>
-              워치 · 센서 없이 테스트 중이라 수면 · 걸음 같은 건강 수치는 받지 않습니다.
-            </p>
+            {/* 밴드를 연결한 가구에 '건강 수치는 받지 않습니다'가 남아 있었다 (2026-12-29) */}
+            {band.elders.length ? (
+              band.elders.map((e) => <BandSource key={e.elderId} link={e.link} name={band.elders.length > 1 ? e.name : ""} />)
+            ) : (
+              <p className="text-[13px] leading-[1.6]" style={{ color: "#5E6270" }}>
+                {band.loading
+                  ? "밴드 기록을 확인하고 있습니다."
+                  : band.failed
+                    ? "밴드 기록을 불러오지 못했습니다. 연결을 확인하고 다시 열어 주세요."
+                    : band.ready
+                      ? "아직 밴드를 연결하지 않아 수면 · 걸음은 보이지 않습니다."
+                      : "워치 · 센서 없이 테스트 중이라 수면 · 걸음 같은 건강 수치는 받지 않습니다."}
+              </p>
+            )}
           </R>
         )}
 
