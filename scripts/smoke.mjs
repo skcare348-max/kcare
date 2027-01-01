@@ -38,6 +38,8 @@ const ROUTES = [
   // 마이 세부 화면 — 2026-10-15 디자인 시안 (건강 · 방문 영상 · 가족 · 정보 동의 · 멤버십 · 방문 리포트)
   "/family/health", "/family/videos", "/family/members", "/family/consent", "/family/membership", "/family/report",
   "/concierge", "/concierge-onboarding", "/safety-check", "/dispatch", "/admin",
+  // 쇼핑몰 관리 — 상품명 · 설명 · 가격 (2026-12-31). 로그인 전이면 보기만
+  "/store-admin",
   // 영업자 (회원 유치) — 2026-09-23 신설. 보호자·어르신처럼 별도 역할 화면이다.
   "/sales",
   // 구글 로그인 — 2026-09-30. 키가 없으면 '설정 전' 안내, 있으면 로그인 버튼이 뜬다.
@@ -48,6 +50,8 @@ const ROUTES = [
   "/join", "/partner/join", "/partner/login", "/ops/join", "/ops/login",
   // 내 정보 관리 — 비밀번호 바꾸기 · 회원 탈퇴 (2026-11-18). 로그인 전이면 로그인 안내가 뜬다
   "/account",
+  // 로그아웃 — 앱 아이콘 메뉴가 여는 공통 화면 (2027-01-01). 로그인 전이면 '로그인되어 있지 않습니다'
+  "/logout",
   // 밴드 연결 — 헬스 커넥트 연동 동의 · 연결 (2026-12-22). 로그인 전이면 로그인 안내가 뜬다
   "/band",
   // 리포트 3종은 고객에게 나가는 문서다 — 화면보다 오히려 더 봐야 한다.

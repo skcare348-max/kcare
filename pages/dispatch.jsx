@@ -81,6 +81,7 @@ import SosCenter from "../components/ops/SosCenter";
 import Thresholds from "../components/ops/Thresholds";
 import Devices from "../components/ops/Devices";
 import Bands from "../components/ops/Bands";
+import Vitals from "../components/ops/Vitals";
 import Visits from "../components/ops/Visits";
 import ElderMgmt from "../components/ops/ElderMgmt";
 import GuardianMgmt from "../components/ops/GuardianMgmt";
@@ -209,6 +210,8 @@ const DISPATCH_MENUS = [
   ["guardian", "보호자 관리", "users"],
   ["concierge", "컨시어지 관리", "heart"],
   ["wearable", "웨어러블·센서", "watch"],
+  // 밴드가 잰 걸음 · 수면 · 심박 · 산소포화도를 센터 어르신 모두 한 표로 (2026-12-31 현장 요청 — "관제실에서 생체정보를 보는 메뉴가 없다")
+  ["vitals", "생체정보", "activity"],
   // 어르신 밴드(헬스 커넥트) 연결 돕기 · 값 확인 (2026-12-29) — 로그인한 관제에게만. 데모에는 연결할 어르신이 없다
   ["bands", "밴드 연결", "watch"],
   ["visits", "방문관리", "calendar"],
@@ -217,12 +220,17 @@ const DISPATCH_MENUS = [
   // 서비스 소개의 '가입 상담 신청'(/consult)으로 들어온 접수 — 2026-11-06 랜딩 요청 5-4
   ["consults", "상담 신청", "chat"],
   ["comms", "커뮤니케이션", "megaphone"],
+  // 상품명 · 설명 · 가격 · 판매 상태 (2026-12-31) — 관제 안의 메뉴가 아니라 따로 있는 화면(/store-admin)을 연다
+  ["store", "쇼핑몰 관리", "bag"],
   ["hospital", "병원", "hospital"],
   ["weather", "날씨", "drop"],
   ["accounts", "계정·권한", "unlock"],
   ["audit", "감사로그", "list"],
   ["integrations", "시스템 연동상태", "repeat"],
 ];
+
+const BAND_MENUS = ["vitals", "bands"]; // 로그인한 관제에게만
+const MENU_PAGES = { store: "/store-admin" }; // 따로 있는 화면으로 가는 메뉴
 
 // 관제 맵 — Leaflet · 실측 좌표 (09 §4) · 타일 라이트(OSM)/다크(CARTO) 선택
 const MAP_TILES = {
@@ -497,12 +505,17 @@ function DispatchConsole() {
   const [menu, setMenu] = useState("dash"); // GNB — 대시보드 외 관리 메뉴
   // 딥링크 — /dispatch?menu=comms 등 (시연 동선에서 감사 로그를 관제와 구분 진입)
   const router = useRouter();
+  const openMenu = (k) => (MENU_PAGES[k] ? router.push(MENU_PAGES[k]) : setMenu(k));
   useEffect(() => {
     const m = router.query.menu;
-    if (typeof m === "string" && DISPATCH_MENUS.some(([k]) => k === m) && (m !== "families" || centerNow()) && (m !== "bands" || opsUser?.household)) {
+    if (typeof m === "string" && MENU_PAGES[m]) {
+      router.replace(MENU_PAGES[m]);
+      return;
+    }
+    if (typeof m === "string" && DISPATCH_MENUS.some(([k]) => k === m) && (m !== "families" || centerNow()) && (!BAND_MENUS.includes(m) || opsUser?.household)) {
       setMenu(m);
     }
-  }, [router.query.menu, opsUser?.household]);
+  }, [router.query.menu, opsUser?.household]); // eslint-disable-line react-hooks/exhaustive-deps -- router 는 주소가 바뀔 때마다 새 값이라 넣지 않는다
   const [sent, setSent] = useState({}); // 발송 센터 원샷
   const [sendAsk, setSendAsk] = useState(null); // 발송 확인 중인 템플릿
   const [briefRead, setBriefRead] = useState(false); // 아침 브리핑 읽음
@@ -553,7 +566,7 @@ function DispatchConsole() {
     urgentRang.current = urgentKey;
   }, [urgentKey]);
   // 가족 관리 메뉴는 관제 센터 공간에서만 — 데모 · 테스트 가구 1 은 가족이 하나뿐이다
-  const MENUS = DISPATCH_MENUS.filter(([k]) => (k !== "families" || centerNow()) && (k !== "bands" || opsUser?.household));
+  const MENUS = DISPATCH_MENUS.filter(([k]) => (k !== "families" || centerNow()) && (!BAND_MENUS.includes(k) || opsUser?.household));
   // 상담 신청 새 접수 — 늘어나면 알림음 한 번 (2026-11-06 랜딩 요청 5-4: 새 접수가 들어오면 관제 화면에 알림)
   const newConsults = useNewConsults();
   const consultSeen = useRef(null);
@@ -1221,7 +1234,7 @@ function DispatchConsole() {
               return (
                 <button
                   key={k}
-                  onClick={() => setMenu(k)}
+                  onClick={() => openMenu(k)}
                   className="btn-press flex w-full items-center gap-2.5 rounded-[10px] border-l-[3px] px-3 py-2.5 text-left text-[13px] font-bold"
                   style={
                     menu === k
@@ -1326,7 +1339,7 @@ function DispatchConsole() {
             <MobileSectionNav
               groups={[["관제", MENUS]]}
               current={menu}
-              onSelect={setMenu}
+              onSelect={openMenu}
               badges={MENU_COUNTS}
               dots={{ sos: !!sos || sosUnread }}
               className="w-full"
@@ -2394,6 +2407,7 @@ function DispatchConsole() {
 
           {/* ════ 웨어러블·센서 관리 — 요청서 10절 · 시안 (components/ops/Devices) ════ */}
           {menu === "wearable" && <Devices />}
+          {menu === "vitals" && <Vitals onBands={() => setMenu("bands")} />}
           {menu === "bands" && <Bands />}
 
 
